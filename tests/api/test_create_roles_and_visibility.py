@@ -11,6 +11,7 @@
 from invenio_access.permissions import system_identity
 from invenio_accounts.proxies import current_datastore as accounts_datastore
 from invenio_communities.proxies import current_communities
+
 from invenio_group_collections_kcworks.proxies import current_group_collections_service
 
 

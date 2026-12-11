@@ -15,6 +15,7 @@ import arrow
 import pytest
 from invenio_access.permissions import authenticated_user
 from invenio_access.utils import get_identity
+
 from invenio_group_collections_kcworks.scopes import group_collections_write_scope
 
 

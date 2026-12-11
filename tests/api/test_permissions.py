@@ -21,13 +21,14 @@ from invenio_access.permissions import (
 from invenio_access.utils import get_identity
 from invenio_accounts.proxies import current_accounts
 from invenio_db import db
+from invenio_records_resources.services.errors import PermissionDeniedError
+
 from invenio_group_collections_kcworks.permissions import (
     group_collections_write_action,
 )
 from invenio_group_collections_kcworks.proxies import (
     current_group_collections_service,
 )
-from invenio_records_resources.services.errors import PermissionDeniedError
 
 
 def _community_record(*, id_: str, visibility: str) -> SimpleNamespace:

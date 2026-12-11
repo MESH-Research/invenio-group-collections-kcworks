@@ -11,7 +11,6 @@
 from invenio_group_collections_kcworks.proxies import (
     current_group_collections_service,
 )
-
 from tests.fixtures.users import get_durable_service_user
 
 

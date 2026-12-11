@@ -16,6 +16,7 @@ from invenio_access.utils import get_identity
 from invenio_accounts import current_accounts
 from invenio_communities.communities.records.api import Community
 from invenio_communities.proxies import current_communities
+
 from invenio_group_collections_kcworks.errors import (
     CollectionAlreadyExistsError,
     CommonsGroupNotFoundError,
