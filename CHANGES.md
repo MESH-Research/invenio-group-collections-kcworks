@@ -2,7 +2,9 @@
 
 ## Version 1.1.1 (2026-12-17)
 
-- **Testing config**: Update pytest fixture registration.
+- **Testing**
+  - **config**: Update pytest fixture registration.
+  - **users**: add memberships to user fixture profile shape
 
 ## Version 1.1 (2026-11-26)
 
