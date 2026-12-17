@@ -1,5 +1,9 @@
 # Changes
 
+## Version 1.1.1 (2026-12-17)
+
+- **Testing config**: Update pytest fixture registration.
+
 ## Version 1.1 (2026-11-26)
 
 - **Feature**: associate or transfer existing group collection
