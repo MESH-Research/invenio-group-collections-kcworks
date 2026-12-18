@@ -1,6 +1,6 @@
 # Invenio Group Collections for Knowledge Commons Works
 
-Version 1.1.1
+Version 1.1.2
 
 Copyright 2024 Mesh Research Contributors: Ian Scott
 

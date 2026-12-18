@@ -1,5 +1,9 @@
 # Changes
 
+## Version 1.1.2 (2026-12-18)
+
+- **Security**: Ensure transitive orjson dependency is excluded.
+
 ## Version 1.1.1 (2026-12-17)
 
 - **Testing**
