@@ -38,6 +38,47 @@ from invenio_rdm_records.services.communities.components import (
 # Vendored kcworks-test-fixtures checkout; not part of this package's suite.
 collect_ignore = ["fixtures"]
 
+pytest_plugins = (
+    "celery.contrib.pytest",
+    "tests.fixtures.app",
+    "tests.fixtures.app_config",
+    "tests.fixtures.bootstrap",
+    "tests.fixtures.celery",
+    "tests.fixtures.cli",
+    "tests.fixtures.communities",
+    "tests.fixtures.community_events",
+    "tests.fixtures.custom_fields",
+    "tests.fixtures.files",
+    "tests.fixtures.fixtures",
+    "tests.fixtures.frontend",
+    "tests.fixtures.identifiers",
+    "tests.fixtures.idms",
+    "tests.fixtures.indexer_queues",
+    "tests.fixtures.logging",
+    "tests.fixtures.mail",
+    "tests.fixtures.names",
+    "tests.fixtures.records",
+    "tests.fixtures.roles",
+    "tests.fixtures.search",
+    "tests.fixtures.search_provisioning",
+    "tests.fixtures.uow",
+    "tests.fixtures.users",
+    "tests.fixtures.vocabularies.affiliations",
+    "tests.fixtures.vocabularies.codemeta",
+    "tests.fixtures.vocabularies.community_types",
+    "tests.fixtures.vocabularies.date_types",
+    "tests.fixtures.vocabularies.descriptions",
+    "tests.fixtures.vocabularies.funding_and_awards",
+    "tests.fixtures.vocabularies.languages",
+    "tests.fixtures.vocabularies.licenses",
+    "tests.fixtures.vocabularies.relation_types",
+    "tests.fixtures.vocabularies.resource_types",
+    "tests.fixtures.vocabularies.roles",
+    "tests.fixtures.vocabularies.subjects",
+    "tests.fixtures.vocabularies.title_types",
+    "tests.pytest_plugins.pytest_live_status",
+)
+
 
 @pytest.fixture(scope="session", autouse=True)
 def _patch_rdm_community_inclusion_access_check() -> Generator[None, None, None]:
