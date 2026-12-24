@@ -49,6 +49,13 @@ from .errors import (
     CollectionNotCreatedError,
     CollectionNotFoundError,
     RoleNotCreatedError,
+    WordPressAssociationError,
+    WordPressAssociationSkippedError,
+)
+from .types import (
+    GroupCollectionResult,
+    WordPressAssociationResult,
+    WordPressTransferResult,
 )
 from .utils import (
     add_user_to_community,
@@ -399,6 +406,63 @@ class GroupCollectionsService(RecordService):
         data["slug"] = slug
         return (incrementer, slug, data)
 
+    @staticmethod
+    def _send_wordpress_association_signal(
+        commons_group_id: str,
+        status: int,
+    ) -> WordPressAssociationResult:
+        """Best-effort wrapper around WordPress association callbacks.
+
+        Logs failures and converts exceptions into a `WordPressAssociationResult`
+        so callback errors never break group-collection mutations.
+
+        Args:
+            commons_group_id: Remote Commons group id (numeric string).
+            status: `1` to enable association, `0` to disable.
+
+        Returns:
+            A `WordPressAssociationResult` describing whether the callback was
+            skipped, succeeded, or failed.
+        """
+        result: WordPressAssociationResult = {
+            "ok": False,
+            "skipped": False,
+            "group_id": commons_group_id,
+            "status": status,
+            "status_code": None,
+            "data": None,
+            "error": None,
+        }
+        try:
+            result = CommonsGroupMetadataClient.send_works_association_to_wordpress(
+                commons_group_id, status=status
+            )
+            app.logger.info(
+                "WP association callback ok group=%s status=%s",
+                commons_group_id,
+                status,
+            )
+        except (
+            WordPressAssociationError,
+            ValueError,
+            requests.RequestException,
+        ) as exc:
+            log = (
+                app.logger.debug
+                if isinstance(exc, WordPressAssociationSkippedError)
+                else app.logger.error
+            )
+            log(
+                "WP association callback failed group=%s status=%s: %s",
+                commons_group_id,
+                status,
+                exc,
+            )
+            result["skipped"] = isinstance(exc, WordPressAssociationSkippedError)
+            result["status_code"] = getattr(exc, "status_code", None)
+            result["error"] = str(exc)
+        return result
+
     def update_avatar(self, commons_avatar_url: str, community_record_id: str) -> bool:
         """Update the avatar of a community in Invenio from the provided url.
 
@@ -562,7 +626,7 @@ class GroupCollectionsService(RecordService):
         restore_deleted: bool = False,
         collection_visibility: str | None = None,
         **kwargs,
-    ) -> CommunityItem:
+    ) -> GroupCollectionResult:
         """Create an Invenio collection (community) belonging to a KC group.
 
         Unlike most Invenio services, this "create" method does not take a
@@ -689,7 +753,15 @@ class GroupCollectionsService(RecordService):
         if commons_avatar_url and placeholder not in commons_avatar_url:
             self.update_avatar(commons_avatar_url, new_record["id"])
 
-        return new_record
+        wp_result = (
+            self._send_wordpress_association_signal(commons_group_id, status=1)
+            if commons_instance == "knowledgeCommons"
+            else None
+        )
+        return GroupCollectionResult(
+            collection=new_record,
+            wordpress_association=wp_result,
+        )
 
     def associate(
         self,
@@ -698,7 +770,7 @@ class GroupCollectionsService(RecordService):
         commons_group_id: str,
         commons_instance: str,
         collection_visibility: str | None = None,
-    ) -> CommunityItem:
+    ) -> GroupCollectionResult:
         """Associate an existing unlinked collection with a KC group.
 
         Args:
@@ -742,7 +814,7 @@ class GroupCollectionsService(RecordService):
                 current_instance == commons_instance
                 and current_group_id == commons_group_id
             ):
-                return community
+                return GroupCollectionResult(collection=community)
             raise CollectionAlreadyExistsError(
                 f"Collection {collection_slug} is already linked to "
                 f"{current_instance} group {current_group_id}. "
@@ -763,12 +835,21 @@ class GroupCollectionsService(RecordService):
         metadata = CommonsGroupMetadataClient.fetch_group_metadata(
             commons_instance, commons_group_id
         )
-        return self._apply_group_link(
+        updated = self._apply_group_link(
             community,
             commons_instance,
             commons_group_id,
             metadata,
             collection_visibility=collection_visibility,
+        )
+        wp_result = (
+            self._send_wordpress_association_signal(commons_group_id, status=1)
+            if commons_instance == "knowledgeCommons"
+            else None
+        )
+        return GroupCollectionResult(
+            collection=updated,
+            wordpress_association=wp_result,
         )
 
     def transfer(
@@ -780,7 +861,7 @@ class GroupCollectionsService(RecordService):
         old_commons_group_id: str,
         old_commons_instance: str,
         collection_visibility: str | None = None,
-    ) -> CommunityItem:
+    ) -> GroupCollectionResult:
         """Transfer an already-linked collection to a different KC group.
 
         Args:
@@ -871,12 +952,29 @@ class GroupCollectionsService(RecordService):
             old_commons_group_id,
             old_commons_instance,
         )
-        return self._apply_group_link(
+        updated = self._apply_group_link(
             community,
             commons_instance,
             commons_group_id,
             metadata,
             collection_visibility=collection_visibility,
+        )
+        old_result = (
+            self._send_wordpress_association_signal(old_commons_group_id, status=0)
+            if old_commons_instance == "knowledgeCommons"
+            else None
+        )
+        new_result = (
+            self._send_wordpress_association_signal(commons_group_id, status=1)
+            if commons_instance == "knowledgeCommons"
+            else None
+        )
+        return GroupCollectionResult(
+            collection=updated,
+            wordpress_association=WordPressTransferResult(
+                old_group=old_result,
+                new_group=new_result,
+            ),
         )
 
     def delete(
@@ -952,6 +1050,8 @@ class GroupCollectionsService(RecordService):
                     f"{commons_instance} group {commons_group_id}"
                     "deleted successfully."
                 )
+                if commons_instance == "knowledgeCommons":
+                    self._send_wordpress_association_signal(commons_group_id, status=0)
             else:
                 msg = f"Failed to delete collection {collection_slug} belonging to {commons_instance} group {commons_group_id}"  # noqa: E501
                 app.logger.error(msg)

@@ -25,3 +25,26 @@ class RoleNotCreatedError(Exception):
 
 class CollectionNotCreatedError(Exception):
     pass
+
+
+class WordPressAssociationError(Exception):
+    """Base error for WordPress group-association callback failures."""
+
+
+class WordPressAssociationSkippedError(WordPressAssociationError):
+    """Raised when the WordPress association callback is skipped due to config."""
+
+
+class WordPressAssociationHTTPError(WordPressAssociationError):
+    """Raised when WordPress returns a non-2xx response for an association update."""
+
+    def __init__(self, status_code: int, body: str) -> None:
+        """Initialize with HTTP status code and response snippet.
+
+        Args:
+            status_code: Non-2xx HTTP status code returned by WordPress.
+            body: Truncated response body snippet.
+        """
+        self.status_code = status_code
+        self.body = body
+        super().__init__(f"WordPress association HTTP {status_code}: {body}")

@@ -1,5 +1,12 @@
 # Changes
 
+## Version 1.2.0 (2026-12-23)
+
+- **Feature**: Send API signals to KC WordPress when associating a collection
+  with a group (initiated from the KCWorks end). Allows WP to be aware of the
+  associated collection. This depends on a yet-to-be-deployed
+  knowledge-commons-wordpress PR for the WP endpoint that receives the signals.
+
 ## Version 1.1.2 (2026-12-18)
 
 - **Security**: Ensure transitive orjson dependency is excluded.

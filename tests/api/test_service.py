@@ -219,7 +219,7 @@ def test_collections_service_create(
             system_identity,
             _INKLINGS_GROUP_ID,
             "knowledgeCommons",
-        )
+        ).collection
         actual_data = actual.to_dict()
         for key, value in _INKLINGS_EXPECTED.items():
             if isinstance(value, dict):
@@ -296,7 +296,7 @@ def test_collections_service_create_already_deleted(
             system_identity,
             _INKLINGS_GROUP_ID,
             "knowledgeCommons",
-        )
+        ).collection
         actual_data = actual.to_dict()
         # slug is incremented because of soft-deleted community
         expected = {**_INKLINGS_EXPECTED, "slug": "the-inklings-1"}
@@ -411,7 +411,7 @@ def test_collections_service_associate_success(
             "orphan-collection",
             group_id,
             "knowledgeCommons",
-        )
+        ).collection
         data = updated.to_dict()
         assert data["metadata"]["title"] == original_title
         assert data["custom_fields"]["kcr:commons_instance"] == "knowledgeCommons"
@@ -448,13 +448,13 @@ def test_collections_service_associate_idempotent(
             "idempotent-collection",
             group_id,
             "knowledgeCommons",
-        )
+        ).collection
         second = current_collections.associate(
             system_identity,
             "idempotent-collection",
             group_id,
             "knowledgeCommons",
-        )
+        ).collection
         assert first["id"] == second["id"]
         assert second.to_dict()["custom_fields"]["kcr:commons_group_id"] == group_id
 
@@ -592,7 +592,7 @@ def test_collections_service_associate_owner_with_kc_admin(
             community.data["slug"],
             group_id,
             "knowledgeCommons",
-        )
+        ).collection
         assert updated.to_dict()["custom_fields"]["kcr:commons_group_id"] == group_id
 
 
@@ -628,7 +628,7 @@ def test_collections_service_transfer_as_system(
             "knowledgeCommons",
             old_commons_group_id=_INKLINGS_GROUP_ID,
             old_commons_instance="knowledgeCommons",
-        )
+        ).collection
         data = updated.to_dict()
         assert data["custom_fields"]["kcr:commons_group_id"] == new_group_id
         assert data["custom_fields"]["kcr:commons_group_name"] == "Transfer Target"

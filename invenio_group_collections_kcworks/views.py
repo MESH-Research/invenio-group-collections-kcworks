@@ -282,7 +282,7 @@ class GroupCollectionsResource(Resource):
         restore_deleted = resource_requestctx.args.get("restore_deleted")
         collection_visibility = resource_requestctx.data.get("collection_visibility")
 
-        new_collection = current_group_collections_service.create(
+        result = current_group_collections_service.create(
             g.identity,
             commons_group_id,
             commons_instance,
@@ -293,8 +293,9 @@ class GroupCollectionsResource(Resource):
         # Construct the response
         response_data = {
             "commons_group_id": commons_group_id,
-            "collection": new_collection.data["slug"],
-            "collection_id": new_collection.data["id"],
+            "collection": result.collection.data["slug"],
+            "collection_id": result.collection.data["id"],
+            "wordpress_association": result.wordpress_association,
         }
 
         return jsonify(response_data), 201
@@ -324,7 +325,7 @@ class GroupCollectionsResource(Resource):
             "collection_visibility"
         )
 
-        updated = current_group_collections_service.associate(
+        result = current_group_collections_service.associate(
             g.identity,
             collection_slug,
             commons_group_id,
@@ -334,8 +335,9 @@ class GroupCollectionsResource(Resource):
         return (
             jsonify({
                 "commons_group_id": commons_group_id,
-                "collection": updated.data["slug"],
-                "collection_id": updated.data["id"],
+                "collection": result.collection.data["slug"],
+                "collection_id": result.collection.data["id"],
+                "wordpress_association": result.wordpress_association,
             }),
             200,
         )
@@ -371,7 +373,7 @@ class GroupCollectionsResource(Resource):
             "collection_visibility"
         )
 
-        updated = current_group_collections_service.transfer(
+        result = current_group_collections_service.transfer(
             g.identity,
             collection_slug,
             commons_group_id,
@@ -384,8 +386,9 @@ class GroupCollectionsResource(Resource):
             jsonify({
                 "commons_group_id": commons_group_id,
                 "old_commons_group_id": old_commons_group_id,
-                "collection": updated.data["slug"],
-                "collection_id": updated.data["id"],
+                "collection": result.collection.data["slug"],
+                "collection_id": result.collection.data["id"],
+                "wordpress_association": result.wordpress_association,
             }),
             200,
         )

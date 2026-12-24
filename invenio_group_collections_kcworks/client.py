@@ -15,7 +15,12 @@ import requests
 from flask import current_app as app
 from werkzeug.exceptions import RequestTimeout, UnprocessableEntity
 
-from .errors import CommonsGroupNotFoundError
+from .errors import (
+    CommonsGroupNotFoundError,
+    WordPressAssociationHTTPError,
+    WordPressAssociationSkippedError,
+)
+from .types import WordPressAssociationResult
 from .utils import make_base_group_slug, safe_response_snippet
 
 
@@ -121,3 +126,83 @@ class CommonsGroupMetadataClient:
             f"Something went wrong requesting group {commons_group_id} "
             f"on {instance_name}"
         )
+
+    @staticmethod
+    def send_works_association_to_wordpress(
+        commons_group_id: str,
+        status: int,
+        *,
+        timeout: int = 15,
+    ) -> WordPressAssociationResult:
+        """POST to WordPress `idms/update-works-association`.
+
+        Updates the BuddyPress `kcworks-enable` groupmeta flag when a
+        collection is linked or unlinked on KCWorks. Network errors from
+        `requests.post` (`requests.RequestException`) propagate to the caller.
+
+        Args:
+            commons_group_id: Remote Commons group id (numeric string).
+            status: `1` to enable association, `0` to disable.
+            timeout: Request timeout in seconds.
+
+        Returns:
+            A `WordPressAssociationResult` containing the HTTP status code and
+            parsed JSON body on success.
+
+        Raises:
+            ValueError: If `status` is not `0` or `1`, or `commons_group_id`
+                is not numeric.
+            WordPressAssociationSkippedError: If the endpoint URL or
+                `COMMONS_WORDPRESS_API_TOKEN` is unset.
+            WordPressAssociationHTTPError: If WordPress returns a non-2xx
+                HTTP response.
+        """
+        if status not in (0, 1):
+            raise ValueError(f"invalid status {status!r}")
+
+        url = app.config.get("GROUP_COLLECTIONS_WORDPRESS_ASSOCIATION_URL") or ""
+        token = os.getenv("COMMONS_WORDPRESS_API_TOKEN")
+        if not url or not token:
+            raise WordPressAssociationSkippedError(
+                "association URL or COMMONS_WORDPRESS_API_TOKEN is unset"
+            )
+
+        try:
+            group_id_int = int(commons_group_id)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("group_id is not numeric") from exc
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        body = {"group_id": group_id_int, "status": int(status)}
+
+        response = requests.post(
+            url,
+            headers=headers,
+            json=body,
+            timeout=timeout,
+        )
+
+        if not (200 <= response.status_code < 300):
+            raise WordPressAssociationHTTPError(
+                response.status_code,
+                safe_response_snippet(response.text),
+            )
+
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
+
+        return {
+            "ok": True,
+            "skipped": False,
+            "group_id": commons_group_id,
+            "status": status,
+            "status_code": response.status_code,
+            "data": data,
+            "error": None,
+        }

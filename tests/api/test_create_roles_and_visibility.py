@@ -79,7 +79,7 @@ def test_group_collections_service_automated_creation(
             system_identity,
             group_id,
             instance_name,
-        )
+        ).collection
 
         # Verify the collection was created
         assert collection is not None
@@ -214,7 +214,7 @@ def test_create_restricted_visibility_for_hidden_group(
             system_identity,
             group_id,
             instance_name,
-        )
+        ).collection
 
         assert collection is not None
         assert collection.data["access"]["visibility"] == "restricted"
